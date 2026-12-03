@@ -129,7 +129,9 @@ jobs:
 
       - name: Push to Chocolatey
         if: ${{ steps.determine-choco-push.outputs.PUSH_TO_CHOCOLATEY == 'true' }}
+        env:
+          LATEST_TAG: ${{ steps.release-version.outputs.LATEST_TAG }}
         run: |
-          dotnet nuget push sap-btptf.${{ steps.release-version.outputs.LATEST_TAG }}.nupkg \
+          dotnet nuget push "sap-btptf.${LATEST_TAG}.nupkg" \
             --source https://push.chocolatey.org/ \
             --api-key "$CHOCOLATEY_API_KEY"
