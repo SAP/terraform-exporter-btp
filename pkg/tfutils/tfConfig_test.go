@@ -380,6 +380,63 @@ func TestGetValidResourcesByLevel(t *testing.T) {
 	})
 }
 
+func TestConfigureProviderOmitsSecrets(t *testing.T) {
+	for _, level := range []string{SubaccountLevel, DirectoryLevel, OrganizationLevel, SpaceLevel} {
+		t.Run(level, func(t *testing.T) {
+			t.Cleanup(cleanup)
+			t.Chdir(t.TempDir())
+			t.Setenv("BTP_ENABLE_SSO", "")
+			t.Setenv("BTP_GLOBALACCOUNT", "testaccount")
+			t.Setenv("BTP_TLS_IDP_URL", "https://idp.example.com")
+			t.Setenv("BTP_IDP", "test-idp")
+			t.Setenv("CF_API_URL", "https://api.example.com")
+			credentials := map[string]string{
+				"BTP_USERNAME":               "btp-test-user",
+				"BTP_PASSWORD":               "btp-test-password",
+				"BTP_TLS_CLIENT_KEY":         "-----BEGIN PRIVATE KEY-----\nprivate-key-marker\n-----END PRIVATE KEY-----",
+				"BTP_TLS_CLIENT_CERTIFICATE": "-----BEGIN CERTIFICATE-----\ncertificate-marker\n-----END CERTIFICATE-----",
+				"CF_USER":                    "cf-test-user",
+				"CF_PASSWORD":                "cf-test-password",
+				"CF_CLIENT_SECRET":           "cf-test-client-secret",
+				"CF_ACCESS_TOKEN":            "cf-test-access-token",
+				"CF_REFRESH_TOKEN":           "cf-test-refresh-token",
+			}
+			for name, value := range credentials {
+				t.Setenv(name, value)
+			}
+
+			ConfigureProvider(level)
+			export, err := SetupConfigDir("export", false, level)
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, export.Close()) })
+			query, err := NewQueryDirectory(level)
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, query.Cleanup()) })
+
+			for _, directory := range []*os.Root{providerDirectory.Root, query.Root, export} {
+				content, err := directory.ReadFile("provider.tf")
+				require.NoError(t, err)
+				if level == SubaccountLevel || level == DirectoryLevel {
+					for _, attribute := range []string{"tls_client_key", "tls_client_certificate"} {
+						require.Contains(t, string(content), attribute+" = var.btp_"+attribute)
+						require.Contains(t, string(content), "variable \"btp_"+attribute+"\" {\n  type = string\n  sensitive = true\n  ephemeral = true\n}")
+					}
+				}
+				for name, value := range credentials {
+					if strings.Contains(string(content), value) || strings.Contains(string(content), EscapeHclString(value)) {
+						t.Errorf("%s/provider.tf contains credential from %s", directory.Name(), name)
+					}
+				}
+				info, err := directory.Stat("provider.tf")
+				require.NoError(t, err)
+				if info.Mode().Perm() != 0600 {
+					t.Errorf("provider.tf mode = %o, want 0600", info.Mode().Perm())
+				}
+			}
+		})
+	}
+}
+
 func TestConfigureProviderCFOmitsSecrets(t *testing.T) {
 	t.Cleanup(cleanup)
 

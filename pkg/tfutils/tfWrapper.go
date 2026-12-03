@@ -34,6 +34,7 @@ func runTfCmdInDirectory(directory *os.Root, args ...string) (string, error) {
 	args = append(args, "-no-color")
 	cmd := exec.Command(tool, args...)
 	cmd.Dir = directory.Name()
+	cmd.Env = terraformEnvironment()
 	var stderr bytes.Buffer
 	if viper.GetViper().GetBool("verbose") {
 		cmd.Stdout = os.Stdout
@@ -45,6 +46,17 @@ func runTfCmdInDirectory(directory *os.Root, args ...string) (string, error) {
 		return stderr.String(), err
 	}
 	return "", nil
+}
+
+func terraformEnvironment() []string {
+	env := os.Environ()
+	// exec.Cmd uses the last value for duplicate keys, so exporter credentials win.
+	for _, name := range []string{"BTP_TLS_CLIENT_CERTIFICATE", "BTP_TLS_CLIENT_KEY"} {
+		if value := os.Getenv(name); strings.TrimSpace(value) != "" {
+			env = append(env, "TF_VAR_"+strings.ToLower(name)+"="+value)
+		}
+	}
+	return env
 }
 
 func ValidateTerraformQuerySupport() error {
