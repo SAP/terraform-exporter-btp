@@ -31,6 +31,15 @@ With release 1.7.0 we introduce the option to reuse the btp CLI login for authen
 
 The parameters are the ones required by the [BTP Terraform Provider](https://registry.terraform.io/providers/SAP/btp/latest/docs).
 
+Passwords and TLS credentials are not embedded in the generated provider configuration. For x509 authentication, the exporter passes the certificate and private key to Terraform through sensitive, ephemeral variables, which Terraform omits from plan and state files. When running Terraform directly against an exported x509 configuration, set these variables in addition to the applicable authentication environment variables above:
+
+```bash
+export TF_VAR_btp_tls_client_certificate="$BTP_TLS_CLIENT_CERTIFICATE"
+export TF_VAR_btp_tls_client_key="$BTP_TLS_CLIENT_KEY"
+```
+
+Keep these values in the environment; do not put them in `.tf` or `.tfvars` files.
+
 To export directories or subaccounts, you need global account administrator permissions.
 
 
@@ -50,6 +59,8 @@ To export Cloud Foundry orgs etc., you need to authenticate against Cloud Foundr
 | CF_REFRESH_TOKEN | Token to refresh the access token, requires access_token |
 
 These environment variables are the ones required by the [Terraform provider for Cloud Foundry](https://registry.terraform.io/providers/cloudfoundry/cloudfoundry/latest/docs).
+
+The generated provider configuration omits passwords, client secrets, and access/refresh tokens. Set the applicable environment variables when running Terraform against the export.
 
 To export Cloud Foundry orgs, you need the Org Manager role.
 

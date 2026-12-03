@@ -102,19 +102,22 @@ func ConfigureProvider(level string) {
 			providerContent = providerContent + "idp=\"" + EscapeHclString(idp) + "\"\n"
 		}
 
-		if len(strings.TrimSpace(tlsClientCertificate)) != 0 {
-			providerContent = providerContent + "tls_client_certificate =\"" + EscapeHclString(tlsClientCertificate) + "\"\n"
-		}
-
-		if len(strings.TrimSpace(tlsClientKey)) != 0 {
-			providerContent = providerContent + "tls_client_key =\"" + EscapeHclString(tlsClientKey) + "\"\n"
+		// The BTP provider requires TLS attributes; supply their values only at runtime.
+		var credentialVariables string
+		for _, attribute := range []string{"tls_client_certificate", "tls_client_key"} {
+			if strings.TrimSpace(os.Getenv("BTP_"+strings.ToUpper(attribute))) == "" {
+				continue
+			}
+			name := "btp_" + attribute
+			providerContent += attribute + " = var." + name + "\n"
+			credentialVariables += "\n\nvariable \"" + name + "\" {\n  type = string\n  sensitive = true\n  ephemeral = true\n}\n"
 		}
 
 		if len(strings.TrimSpace(tlsIdpURL)) != 0 {
 			providerContent = providerContent + "tls_idp_url =\"" + EscapeHclString(tlsIdpURL) + "\"\n"
 		}
 
-		providerContent = providerContent + "}"
+		providerContent = providerContent + "}" + credentialVariables
 
 	case OrganizationLevel, SpaceLevel:
 

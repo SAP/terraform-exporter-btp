@@ -253,6 +253,7 @@ func runListQuery(directory *os.Root, spec ListResourceSpec, scope map[string]st
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	addUserAgent()
+	cmd.Env = terraformEnvironment()
 	err := cmd.Run()
 	removeUserAgent()
 
