@@ -24,6 +24,7 @@ func generateConfigForResource(resource string, values []string, subaccountID, d
 		return level
 	}())
 	if err != nil {
+		tfutils.CleanupProviderConfig()
 		log.Fatalf("error resolving list resource: %v", err)
 	}
 

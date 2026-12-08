@@ -48,6 +48,9 @@ func createSpinner(message string) (*yacspin.Spinner, error) {
 	return s, nil
 }
 
+// OnInterrupt runs before the process exits on SIGINT/SIGTERM (temp-file cleanup).
+var OnInterrupt func()
+
 func stopOnSignal(spinner *yacspin.Spinner) {
 	// ensure we stop the spinner before exiting, otherwise cursor will remain
 	// hidden and terminal will require a `reset`
@@ -60,6 +63,10 @@ func stopOnSignal(spinner *yacspin.Spinner) {
 
 		// ignoring error intentionally
 		_ = spinner.StopFail()
+
+		if OnInterrupt != nil {
+			OnInterrupt()
+		}
 
 		os.Exit(0)
 	}()

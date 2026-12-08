@@ -64,6 +64,7 @@ var exportByResourceCmd = &cobra.Command{
 		}
 		defer func() { _ = exportDir.Close() }()
 		if err := tfutils.WriteExecutionTargetTFVars(exportDir, target); err != nil {
+			tfutils.CleanupProviderConfig()
 			log.Fatalf("error writing %s: %v", "terraform.tfvars", err)
 		}
 

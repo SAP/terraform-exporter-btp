@@ -65,6 +65,7 @@ func ConfigureProvider(level string) {
 
 	cleanup()
 	providerDirectory = tmpdir
+	output.OnInterrupt = cleanup
 	abspath := filepath.Join(tmpdir.Root.Name(), "provider.tf")
 
 	verbose := viper.GetViper().GetBool("verbose")
