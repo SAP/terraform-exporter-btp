@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 )
 
 const maxJsonFileSize = 5242880 // 5 MB
@@ -30,7 +31,9 @@ func CreateFileWithContent(fileName string, content string) (err error) {
 
 	// Create the file with owner-only permissions as it may hold credentials
 	// or exported resource data. Truncate only after the type check below.
-	file, err := root.OpenFile(filepath.Base(abs), os.O_CREATE|os.O_WRONLY, 0600)
+	// O_NONBLOCK keeps a FIFO at the target from hanging the open until a
+	// reader shows up (the type check then rejects it).
+	file, err := root.OpenFile(filepath.Base(abs), os.O_CREATE|os.O_WRONLY|syscall.O_NONBLOCK, 0600)
 	if err != nil {
 		return err
 	}
