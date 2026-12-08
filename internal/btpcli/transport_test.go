@@ -164,8 +164,9 @@ func TestBTPCLITransportStripsHeadersWithoutTrustedURLOrOnSchemeChange(t *testin
 			req, _ := http.NewRequest(http.MethodGet, srv.URL, nil)
 			req.Header.Set(HeaderIDToken, "secret")
 			res, err := client.Do(req)
-			assert.NoError(t, err)
-			res.Body.Close()
+			if assert.NoError(t, err) {
+				assert.NoError(t, res.Body.Close())
+			}
 			assert.Empty(t, got)
 		})
 	}

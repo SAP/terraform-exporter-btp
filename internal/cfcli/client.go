@@ -36,6 +36,9 @@ func getAndSetValues() *CloudFoundryClientConfig {
 
 func configureClient() (*Session, error) {
 	cloudFoundryClientConfig := getAndSetValues()
+	if err := ValidateEndpoint(cloudFoundryClientConfig.Endpoint); err != nil {
+		return nil, err
+	}
 	session, err := cloudFoundryClientConfig.NewSession()
 	if err != nil {
 		return nil, fmt.Errorf("error creating session: %v", err)

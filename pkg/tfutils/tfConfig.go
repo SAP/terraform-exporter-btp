@@ -12,6 +12,7 @@ import (
 	"unicode"
 
 	"github.com/AlecAivazis/survey/v2"
+	"github.com/SAP/terraform-exporter-btp/internal/cfcli"
 	files "github.com/SAP/terraform-exporter-btp/pkg/files"
 	output "github.com/SAP/terraform-exporter-btp/pkg/output"
 	"github.com/SAP/terraform-exporter-btp/pkg/resume"
@@ -193,6 +194,11 @@ func validateCfApiUrl(apiUrl string) {
 		cleanup()
 		fmt.Print("\r\n")
 		log.Fatalf("cf api URL not set. set CF_API_URL environment variable to set CF API endpoint")
+	}
+	if err := cfcli.ValidateEndpoint(apiUrl); err != nil {
+		cleanup()
+		fmt.Print("\r\n")
+		log.Fatal(err)
 	}
 }
 
