@@ -25,6 +25,10 @@ jobs:
       issues: write
   goreleaser:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write # OIDC token for keyless signing of the attestation
+      attestations: write
     needs:
       - call-workflow-test
       - call-workflow-integration-test
@@ -44,6 +48,15 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Raw binaries live in per-target build dirs (archives are `binary`), packages in dist/.
+      # Attestations are bound to the file digest, so the renamed release assets verify as well.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/terraform-exporter-btp_*/btptf_v*
+            dist/*.deb
+            dist/*.rpm
   generate-gh-pages:
     uses: ./.github/workflows/create-gh-page.yml
     secrets: inherit

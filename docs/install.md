@@ -38,6 +38,17 @@ You can also download the binaries directly from the [releases](https://github.c
 
 Select the version that you want to use and download the binary that fits your operating system from the `assets` of the release. We recommend using the latest version.
 
+## Verify a Download
+
+Release binaries and Linux packages come with a signed [build provenance attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds) that proves they were built by the release workflow of this repository. The `.sha256` files next to the assets only protect against corrupted downloads, not against tampering. To verify an asset with the [GitHub CLI](https://cli.github.com/), run:
+
+```bash
+gh attestation verify <path-to-download> --repo SAP/terraform-exporter-btp
+```
+
+!!! note
+    Attestations are available from the first release that includes this feature. Older releases cannot be verified this way.
+
 ## Local Build
 
 If you contribute to the btptf CLI or you need a fix that has not been added to a released version, you may want to do a local build:
