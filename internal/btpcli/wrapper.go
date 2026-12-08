@@ -7,10 +7,50 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"sync"
 	"testing"
 )
 
+var (
+	clientMu     sync.Mutex
+	cachedClient *ClientFacade
+)
+
+// GetLoggedInClient returns one logged-in client per process, so a run opens a
+// single BTP CLI server session instead of one per call. Failed logins are not cached.
 func GetLoggedInClient() (*ClientFacade, error) {
+	clientMu.Lock()
+	defer clientMu.Unlock()
+
+	if cachedClient != nil {
+		return cachedClient, nil
+	}
+
+	client, err := newLoggedInClient()
+	if err != nil {
+		return nil, err
+	}
+
+	cachedClient = client
+	return client, nil
+}
+
+// LogoutLoggedInClient ends the server session of the cached client, if any.
+// Call once when the process is done; it is a no-op for borrowed btp CLI sessions.
+func LogoutLoggedInClient(ctx context.Context) error {
+	clientMu.Lock()
+	defer clientMu.Unlock()
+
+	if cachedClient == nil {
+		return nil
+	}
+
+	err := cachedClient.Logout(ctx)
+	cachedClient = nil
+	return err
+}
+
+func newLoggedInClient() (*ClientFacade, error) {
 	ctx := context.Background()
 
 	username := os.Getenv("BTP_USERNAME")

@@ -215,9 +215,34 @@ func (v2 *v2Client) Login(ctx context.Context, loginReq *LoginRequest) (*LoginRe
 			Issuer:   loginResponse.Issuer,
 		},
 		SessionId: res.Header.Get(HeaderCLISessionId),
+		Owned:     true,
 	}
 
 	return &loginResponse, nil
+}
+
+// Logout ends the server session if this client created it. Sessions borrowed
+// from the btp CLI are left alone, they belong to the user's own login.
+func (v2 *v2Client) Logout(ctx context.Context) error {
+	if v2.session == nil || !v2.session.Owned {
+		return nil
+	}
+
+	ctx = v2.initTrace(ctx)
+
+	res, err := v2.doPostRequest(ctx, path.Join("logout", cliTargetProtocolVersion), nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = res.Body.Close() }()
+
+	// 401: the server no longer knows the session, which is the state we want.
+	if res.StatusCode != http.StatusOK && res.StatusCode != http.StatusUnauthorized {
+		return v2.checkResponseForErrors(ctx, res, http.StatusOK, map[int]string{})
+	}
+
+	v2.session = nil
+	return nil
 }
 
 // IdTokenLogin authenticates a user by providing an id token
@@ -252,6 +277,7 @@ func (v2 *v2Client) IdTokenLogin(ctx context.Context, loginReq *IdTokenLoginRequ
 			Issuer:   loginResponse.Issuer,
 		},
 		SessionId: res.Header.Get(HeaderCLISessionId),
+		Owned:     true,
 	}
 
 	return &loginResponse, nil

@@ -81,6 +81,7 @@ func TestV2Client_Login(t *testing.T) {
 				},
 				expectClientSession: &Session{
 					SessionId:              "sessionid",
+					Owned:                  true,
 					IdentityProvider:       "",
 					GlobalAccountSubdomain: "subdomain",
 					LoggedInUser: &v2LoggedInUser{
@@ -108,6 +109,7 @@ func TestV2Client_Login(t *testing.T) {
 				},
 				expectClientSession: &Session{
 					SessionId:              "sessionid",
+					Owned:                  true,
 					GlobalAccountSubdomain: "subdomain",
 					IdentityProvider:       "my.custom.idp",
 					LoggedInUser: &v2LoggedInUser{
@@ -206,6 +208,7 @@ func TestV2Client_IdTokenLogin(t *testing.T) {
 				},
 				expectClientSession: &Session{
 					SessionId:              "sessionid",
+					Owned:                  true,
 					IdentityProvider:       "idp.from.idtoken",
 					GlobalAccountSubdomain: "subdomain",
 					LoggedInUser: &v2LoggedInUser{
