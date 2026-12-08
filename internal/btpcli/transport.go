@@ -3,6 +3,7 @@ package btpcli
 import (
 	"net/http"
 	"net/url"
+	"strings"
 )
 
 // injectBTPCLITransport wraps the transport of the given client with the btpcliTransport.
@@ -14,12 +15,7 @@ func injectBTPCLITransport(client *http.Client, trustedServerURL *url.URL) *http
 		parentTransport = client.Transport
 	}
 
-	var trustedHost string
-	if trustedServerURL != nil {
-		trustedHost = trustedServerURL.Host
-	}
-
-	client.Transport = &btpcliTransport{transport: parentTransport, trustedHost: trustedHost}
+	client.Transport = &btpcliTransport{transport: parentTransport, trustedURL: trustedServerURL}
 	return client
 }
 
@@ -27,8 +23,8 @@ func injectBTPCLITransport(client *http.Client, trustedServerURL *url.URL) *http
 // to the actual request, scoped to the trusted server host so that session and
 // identity headers are never forwarded to a different origin on redirects.
 type btpcliTransport struct {
-	transport   http.RoundTripper
-	trustedHost string
+	transport  http.RoundTripper
+	trustedURL *url.URL
 }
 
 // copyResponseHeaderToRequestHeader copies a header from the parent response (source) to the request (target).
@@ -42,14 +38,14 @@ func (bt *btpcliTransport) copyResponseHeaderToRequestHeader(req *http.Request, 
 	}
 }
 
-// isTrustedHost reports whether the request targets the trusted server host.
-// When no trusted host is known the request is treated as trusted to preserve
-// behaviour for callers that do not supply a server URL.
+// isTrustedHost reports whether the request targets the trusted server origin
+// (scheme and host). It fails closed: without a trusted URL nothing is trusted.
 func (bt *btpcliTransport) isTrustedHost(req *http.Request) bool {
-	if bt.trustedHost == "" {
-		return true
+	if bt.trustedURL == nil || req.URL == nil {
+		return false
 	}
-	return req.URL != nil && req.URL.Host == bt.trustedHost
+	return strings.EqualFold(req.URL.Scheme, bt.trustedURL.Scheme) &&
+		strings.EqualFold(req.URL.Host, bt.trustedURL.Host)
 }
 
 func (bt *btpcliTransport) RoundTrip(req *http.Request) (*http.Response, error) {

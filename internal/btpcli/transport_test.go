@@ -143,3 +143,30 @@ func TestBTPCLITransportStripsHeadersOnCrossOriginRedirect(t *testing.T) {
 	assert.Empty(t, otherReceivedIDToken, "X-Id-Token must not be forwarded to a different origin")
 	assert.Empty(t, otherReceivedSubdomain, "X-Cpcli-Subdomain must not be forwarded to a different origin")
 }
+
+func TestBTPCLITransportStripsHeadersWithoutTrustedURLOrOnSchemeChange(t *testing.T) {
+	for name, trusted := range map[string]*url.URL{
+		"nil trusted url": nil,
+		"scheme mismatch": {Scheme: "https", Host: "example.invalid"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var got string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				got = r.Header.Get(HeaderIDToken)
+			}))
+			defer srv.Close()
+
+			if trusted != nil {
+				trusted = &url.URL{Scheme: "https", Host: mustParseURL(srv.URL).Host} // same host, http vs https
+			}
+			client := injectBTPCLITransport(srv.Client(), trusted)
+
+			req, _ := http.NewRequest(http.MethodGet, srv.URL, nil)
+			req.Header.Set(HeaderIDToken, "secret")
+			res, err := client.Do(req)
+			assert.NoError(t, err)
+			res.Body.Close()
+			assert.Empty(t, got)
+		})
+	}
+}
