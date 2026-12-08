@@ -345,6 +345,27 @@ func TestV2Client_PasscodeLogin(t *testing.T) {
 
 		assert.NoError(t, err)
 	})
+	t.Run("error path - redirect to http is rejected", func(t *testing.T) {
+		redirSrv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, "http://127.0.0.1:1/service/users/passcode", http.StatusFound)
+		}))
+		redirSrv.TLS = &tlsConfig
+		redirSrv.StartTLS()
+		defer redirSrv.Close()
+
+		uut := NewV2ClientWithHttpClient(srv.Client(), srvUrl)
+		_, err := uut.PasscodeLogin(context.TODO(), &PasscodeLoginRequest{
+			GlobalAccountSubdomain: "my-subdomain",
+			Username:               "john.doe@test.com",
+			IdentityProvider:       "my-custom-idp",
+			IdentityProviderURL:    redirSrv.URL,
+			PEMEncodedCACerts:      pemEncodedCACerts,
+			PEMEncodedPrivateKey:   pemEncodedClientKey,
+			PEMEncodedCertificate:  pemEncodedClientCert,
+		})
+
+		assert.ErrorContains(t, err, "must use https")
+	})
 	t.Run("error path - requires certificate", func(t *testing.T) {
 		uut := NewV2ClientWithHttpClient(srv.Client(), srvUrl)
 		_, err := uut.PasscodeLogin(context.TODO(), &PasscodeLoginRequest{

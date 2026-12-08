@@ -6,17 +6,25 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"path"
 	"strconv"
+	"time"
 
 	"github.com/SAP/terraform-exporter-btp/internal/btpclisession"
 	uuid "github.com/hashicorp/go-uuid"
 )
 
 const DefaultServerURL string = "https://cli.btp.cloud.sap"
+
+const (
+	idpRequestTimeout   = 30 * time.Second
+	maxIdpResponseBytes = 1 << 20
+)
 
 // requireHTTPS validates that the given raw URL is well-formed and uses the
 // https scheme, so credentials and tokens are never sent over plaintext.
@@ -314,13 +322,24 @@ func (v2 *v2Client) PasscodeLogin(ctx context.Context, loginReq *PasscodeLoginRe
 
 	tlsTransport := (http.DefaultTransport.(*http.Transport)).Clone()
 	tlsTransport.TLSClientConfig = tlsConfig
-	idpClient := &http.Client{Transport: tlsTransport}
+	idpClient := &http.Client{
+		Transport: tlsTransport,
+		Timeout:   idpRequestTimeout,
+		// Never follow a redirect to a non-https URL (would downgrade the passcode fetch).
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return errors.New("stopped after 10 redirects")
+			}
+			return requireHTTPS(req.URL.String())
+		},
+	}
 
 	res, err := idpClient.Get(fmt.Sprintf("%s/service/users/passcode", loginReq.IdentityProviderURL)) // TODO use URL
 
 	if err != nil {
 		return nil, err
 	}
+	defer res.Body.Close()
 
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("IDP responded with unexpected response code: %d", res.StatusCode)
@@ -330,7 +349,7 @@ func (v2 *v2Client) PasscodeLogin(ctx context.Context, loginReq *PasscodeLoginRe
 		Passcode string `json:"passcode"`
 	}
 
-	if err := json.NewDecoder(res.Body).Decode(&passcodeResponse); err != nil {
+	if err := json.NewDecoder(io.LimitReader(res.Body, maxIdpResponseBytes)).Decode(&passcodeResponse); err != nil {
 		return nil, err
 	}
 
