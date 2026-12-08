@@ -58,6 +58,7 @@ func (bt *btpcliTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 		req.Header.Del(HeaderCLISubdomain)
 		req.Header.Del(HeaderIDToken)
 		req.Header.Del(HeaderCLISessionId)
+		req.Header.Del(HeaderCLICustomIDP)
 	}
 
 	return bt.transport.RoundTrip(req)

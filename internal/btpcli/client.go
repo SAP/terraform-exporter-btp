@@ -110,6 +110,10 @@ func (v2 *v2Client) initTrace(ctx context.Context) context.Context {
 }
 
 func (v2 *v2Client) doRequest(ctx context.Context, method string, endpoint string, body any) (*http.Response, error) {
+	if v2.serverURL == nil || v2.serverURL.Scheme != "https" {
+		return nil, fmt.Errorf("refusing to send request: server URL must use https, got %q", v2.serverURL)
+	}
+
 	endpointURL, err := url.Parse(endpoint)
 
 	if err != nil {

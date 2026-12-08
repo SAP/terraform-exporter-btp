@@ -379,9 +379,26 @@ func TestV2Client_PasscodeLogin(t *testing.T) {
 	})
 }
 
+func TestV2Client_RejectsPlaintextHTTP(t *testing.T) {
+	called := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+	}))
+	defer srv.Close()
+
+	srvUrl, _ := url.Parse(srv.URL)
+	uut := NewV2ClientWithHttpClient(srv.Client(), srvUrl)
+	uut.session = &Session{SessionId: "secret-session-id"}
+
+	_, err := uut.Execute(context.TODO(), NewGetRequest("subaccount/role", map[string]string{}))
+
+	assert.ErrorContains(t, err, "must use https")
+	assert.False(t, called, "no request must reach a plaintext server")
+}
+
 func TestV2Client_Execute(t *testing.T) {
 	t.Run("every request must have a unique correlation ID", func(t *testing.T) {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if !assert.Equal(t, path.Join("/command", cliTargetProtocolVersion, "subaccount/role"), r.URL.Path) {
 				w.WriteHeader(http.StatusNotFound)
 				return
@@ -401,7 +418,7 @@ func TestV2Client_Execute(t *testing.T) {
 		assert.NoError(t, err)
 	})
 	t.Run("backend headers get passed through", func(t *testing.T) {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set(HeaderCLIBackendStatus, fmt.Sprintf("%d", 201))
 			w.Header().Set(HeaderCLIBackendMediaType, "backend/mediatype")
 			_, _ = fmt.Fprintf(w, "{}")
@@ -417,7 +434,7 @@ func TestV2Client_Execute(t *testing.T) {
 		assert.Equal(t, "backend/mediatype", res.ContentType)
 	})
 	t.Run("custom idp: request header `X-CPCLI-CustomIdp` must be set", func(t *testing.T) {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			assert.Equal(t, "my.custom.idp", r.Header.Get(HeaderCLICustomIDP))
 			w.Header().Set(HeaderCLIBackendStatus, fmt.Sprintf("%d", 201))
 			w.Header().Set(HeaderCLIBackendMediaType, "backend/mediatype")
@@ -443,7 +460,7 @@ func TestV2Client_Execute(t *testing.T) {
 		assert.Equal(t, 201, cmdRes.StatusCode)
 	})
 	t.Run("backend error handling", func(t *testing.T) {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			assert.Equal(t, "my.custom.idp", r.Header.Get(HeaderCLICustomIDP))
 			w.Header().Set(HeaderCLIBackendStatus, fmt.Sprintf("%d", 500))
 			w.Header().Set(HeaderCLIBackendMediaType, "backend/mediatype")
@@ -469,7 +486,7 @@ func TestV2Client_Execute(t *testing.T) {
 		assert.Equal(t, 500, cmdRes.StatusCode)
 	})
 	t.Run("backend error handling - incompatible error message", func(t *testing.T) {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			assert.Equal(t, "my.custom.idp", r.Header.Get(HeaderCLICustomIDP))
 			w.Header().Set(HeaderCLIBackendStatus, fmt.Sprintf("%d", 500))
 			w.Header().Set(HeaderCLIBackendMediaType, "backend/mediatype")
@@ -531,7 +548,7 @@ type v2SimulationConfig struct {
 func simulateV2Call(t *testing.T, config v2SimulationConfig) {
 
 	t.Helper()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !assert.Equal(t, config.srvExpectPath, r.URL.Path) {
 			w.WriteHeader(http.StatusNotFound)
 			return
