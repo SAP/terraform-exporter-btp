@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"os"
-	"path/filepath"
 
 	files "github.com/SAP/terraform-exporter-btp/pkg/files"
 	output "github.com/SAP/terraform-exporter-btp/pkg/output"
@@ -38,19 +36,11 @@ func createJson(subaccount string, directory string, organization string, fileNa
 		log.Fatalf("error processing query results: %s", err)
 	}
 
-	currentDir, err := os.Getwd()
+	err = files.CreateFileWithContent(fileName, string(jsonBytes))
 	if err != nil {
 		tfutils.CleanupProviderConfig()
 		fmt.Print("\r\n")
-		log.Fatalf("error getting current directory: %s", err)
-	}
-
-	dataBlockFile := filepath.Join(currentDir, fileName)
-	err = files.CreateFileWithContent(dataBlockFile, string(jsonBytes))
-	if err != nil {
-		tfutils.CleanupProviderConfig()
-		fmt.Print("\r\n")
-		log.Fatalf("create file %s failed!", dataBlockFile)
+		log.Fatalf("create file %s failed: %v", fileName, err)
 	}
 
 	tfutils.CleanupProviderConfig()

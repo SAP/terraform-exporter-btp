@@ -93,6 +93,7 @@ func exportByJson(subaccount string, directory string, organization string, json
 	}
 	defer func() { _ = exportDir.Close() }()
 	if err := tfutils.WriteExecutionTargetTFVars(exportDir, target); err != nil {
+		tfutils.CleanupProviderConfig()
 		log.Fatalf("error writing terraform.tfvars: %v", err)
 	}
 	resultStore := make(map[string]int)

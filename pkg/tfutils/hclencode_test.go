@@ -14,6 +14,8 @@ func TestEscapeHclString(t *testing.T) {
 		{"double_quote", `a"b`, `a\"b`},
 		{"backslash", `a\b`, `a\\b`},
 		{"newline", "a\nb", `a\n` + "b"},
+		{"carriage_return", "a\rb", `a\r` + "b"},
+		{"tab", "a\tb", `a\t` + "b"},
 		{"interpolation", "${var.x}", "$${var.x}"},
 		{"template_directive", "%{if true}", "%%{if true}"},
 		{"breakout_attempt", `x","y`, `x\",\"y`},

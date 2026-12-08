@@ -9,8 +9,10 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/AlecAivazis/survey/v2"
+	"github.com/SAP/terraform-exporter-btp/internal/cfcli"
 	files "github.com/SAP/terraform-exporter-btp/pkg/files"
 	output "github.com/SAP/terraform-exporter-btp/pkg/output"
 	"github.com/SAP/terraform-exporter-btp/pkg/resume"
@@ -64,6 +66,7 @@ func ConfigureProvider(level string) {
 
 	cleanup()
 	providerDirectory = tmpdir
+	output.OnInterrupt = cleanup
 	abspath := filepath.Join(tmpdir.Root.Name(), "provider.tf")
 
 	verbose := viper.GetViper().GetBool("verbose")
@@ -90,6 +93,12 @@ func ConfigureProvider(level string) {
 
 		validateBtpAuthenticationData(username, password, tlsClientCertificate, tlsClientKey, tlsIdpURL, ssoEnabled, useBtpCLiSession)
 		validateGlobalAccount(globalAccount)
+		validateNoControlChars(map[string]string{
+			"BTP_GLOBALACCOUNT":  globalAccount,
+			"BTP_CLI_SERVER_URL": cliServerUrl,
+			"BTP_IDP":            idp,
+			"BTP_TLS_IDP_URL":    tlsIdpURL,
+		})
 
 		providerContent = "terraform {\nrequired_providers {\nbtp = {\nsource  = \"SAP/btp\"\nversion = \"" + BtpProviderVersion[1:] + "\"\n}\n}\n}\n\nprovider \"btp\" {\n"
 		providerContent = providerContent + "globalaccount = \"" + EscapeHclString(globalAccount) + "\"\n"
@@ -132,6 +141,11 @@ func ConfigureProvider(level string) {
 
 		validateCfAuthenticationData(username, password, cfAccessToken, cfRefreshToken, cfClientId, cfClientSecret)
 		validateCfApiUrl(apiUrl)
+		validateNoControlChars(map[string]string{
+			"CF_API_URL":   apiUrl,
+			"CF_ORIGIN":    cfOrigin,
+			"CF_CLIENT_ID": cfClientId,
+		})
 
 		// Sensitive credentials (cf_client_secret, cf_access_token, cf_refresh_token)
 		// are intentionally not written to the generated provider configuration.
@@ -162,11 +176,29 @@ func ConfigureProvider(level string) {
 
 }
 
+// validateNoControlChars aborts when a value written into provider.tf as a
+// string literal contains control characters (e.g. a newline). Escaping keeps
+// the HCL valid, but such values are never legitimate here, so fail early.
+func validateNoControlChars(values map[string]string) {
+	for name, value := range values {
+		if strings.ContainsFunc(value, unicode.IsControl) {
+			cleanup()
+			fmt.Print("\r\n")
+			log.Fatalf("environment variable %s contains control characters, which are not allowed", name)
+		}
+	}
+}
+
 func validateCfApiUrl(apiUrl string) {
 	if len(strings.TrimSpace(apiUrl)) == 0 {
 		cleanup()
 		fmt.Print("\r\n")
 		log.Fatalf("cf api URL not set. set CF_API_URL environment variable to set CF API endpoint")
+	}
+	if err := cfcli.ValidateEndpoint(apiUrl); err != nil {
+		cleanup()
+		fmt.Print("\r\n")
+		log.Fatal(err)
 	}
 }
 

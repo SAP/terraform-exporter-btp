@@ -3,6 +3,8 @@ package tfutils
 import (
 	"fmt"
 	"github.com/SAP/terraform-exporter-btp/pkg/files"
+	"github.com/hashicorp/hcl/v2"
+	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/stretchr/testify/require"
 	"os"
 	"path/filepath"
@@ -488,4 +490,38 @@ func openTestRoot(t *testing.T, path string) *os.Root {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = root.Close() })
 	return root
+}
+
+func TestConfigureProviderEscapesHostileValues(t *testing.T) {
+	t.Cleanup(cleanup)
+	t.Setenv("BTP_ENABLE_SSO", "")
+	t.Setenv("BTP_USERNAME", "u")
+	t.Setenv("BTP_PASSWORD", "p")
+	hostile := `x"
+}
+provider "evil" {}
+y = "${file("/etc/passwd")}`
+	hostile = strings.ReplaceAll(hostile, "\n", " ") // control chars are rejected separately
+	t.Setenv("BTP_GLOBALACCOUNT", hostile)
+	t.Setenv("BTP_IDP", hostile)
+
+	ConfigureProvider(SubaccountLevel)
+
+	content, err := providerDirectory.Root.ReadFile("provider.tf")
+	require.NoError(t, err)
+	file, diags := hclsyntax.ParseConfig(content, "provider.tf", hcl.InitialPos)
+	require.False(t, diags.HasErrors(), diags.Error())
+
+	var providers int
+	for _, block := range file.Body.(*hclsyntax.Body).Blocks {
+		if block.Type != "provider" {
+			continue
+		}
+		providers++
+		require.Equal(t, []string{"btp"}, block.Labels)
+		value, diags := block.Body.Attributes["globalaccount"].Expr.Value(nil)
+		require.False(t, diags.HasErrors(), diags.Error())
+		require.Equal(t, hostile, value.AsString())
+	}
+	require.Equal(t, 1, providers)
 }

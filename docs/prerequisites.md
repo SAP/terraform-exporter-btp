@@ -49,7 +49,7 @@ To export Cloud Foundry orgs etc., you need to authenticate against Cloud Foundr
 
 | Environment Variable Name  | Description |
 | --- | --- |
-| CF_API_URL | Specific URL representing the entry point for communication between the client and a Cloud Foundry instance. |
+| CF_API_URL | Specific URL representing the entry point for communication between the client and a Cloud Foundry instance. Must use `https` (plain `http` is accepted only for loopback hosts). |
 | CF_USER | A unique identifier associated with an individual or entity for authentication & authorization purposes. |
 | CF_PASSWORD | A confidential alphanumeric code associated with a user account on the Cloud Foundry platform, requires user to authenticate.  |
 | CF_ORIGIN | Indicates the identity provider to be used for login |

@@ -6,17 +6,25 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"path"
 	"strconv"
+	"time"
 
 	"github.com/SAP/terraform-exporter-btp/internal/btpclisession"
 	uuid "github.com/hashicorp/go-uuid"
 )
 
 const DefaultServerURL string = "https://cli.btp.cloud.sap"
+
+const (
+	idpRequestTimeout   = 30 * time.Second
+	maxIdpResponseBytes = 1 << 20
+)
 
 // requireHTTPS validates that the given raw URL is well-formed and uses the
 // https scheme, so credentials and tokens are never sent over plaintext.
@@ -102,6 +110,10 @@ func (v2 *v2Client) initTrace(ctx context.Context) context.Context {
 }
 
 func (v2 *v2Client) doRequest(ctx context.Context, method string, endpoint string, body any) (*http.Response, error) {
+	if v2.serverURL == nil || v2.serverURL.Scheme != "https" {
+		return nil, fmt.Errorf("refusing to send request: server URL must use https, got %q", v2.serverURL)
+	}
+
 	endpointURL, err := url.Parse(endpoint)
 
 	if err != nil {
@@ -215,9 +227,34 @@ func (v2 *v2Client) Login(ctx context.Context, loginReq *LoginRequest) (*LoginRe
 			Issuer:   loginResponse.Issuer,
 		},
 		SessionId: res.Header.Get(HeaderCLISessionId),
+		Owned:     true,
 	}
 
 	return &loginResponse, nil
+}
+
+// Logout ends the server session if this client created it. Sessions borrowed
+// from the btp CLI are left alone, they belong to the user's own login.
+func (v2 *v2Client) Logout(ctx context.Context) error {
+	if v2.session == nil || !v2.session.Owned {
+		return nil
+	}
+
+	ctx = v2.initTrace(ctx)
+
+	res, err := v2.doPostRequest(ctx, path.Join("logout", cliTargetProtocolVersion), nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = res.Body.Close() }()
+
+	// 401: the server no longer knows the session, which is the state we want.
+	if res.StatusCode != http.StatusOK && res.StatusCode != http.StatusUnauthorized {
+		return v2.checkResponseForErrors(ctx, res, http.StatusOK, map[int]string{})
+	}
+
+	v2.session = nil
+	return nil
 }
 
 // IdTokenLogin authenticates a user by providing an id token
@@ -252,6 +289,7 @@ func (v2 *v2Client) IdTokenLogin(ctx context.Context, loginReq *IdTokenLoginRequ
 			Issuer:   loginResponse.Issuer,
 		},
 		SessionId: res.Header.Get(HeaderCLISessionId),
+		Owned:     true,
 	}
 
 	return &loginResponse, nil
@@ -288,13 +326,24 @@ func (v2 *v2Client) PasscodeLogin(ctx context.Context, loginReq *PasscodeLoginRe
 
 	tlsTransport := (http.DefaultTransport.(*http.Transport)).Clone()
 	tlsTransport.TLSClientConfig = tlsConfig
-	idpClient := &http.Client{Transport: tlsTransport}
+	idpClient := &http.Client{
+		Transport: tlsTransport,
+		Timeout:   idpRequestTimeout,
+		// Never follow a redirect to a non-https URL (would downgrade the passcode fetch).
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return errors.New("stopped after 10 redirects")
+			}
+			return requireHTTPS(req.URL.String())
+		},
+	}
 
 	res, err := idpClient.Get(fmt.Sprintf("%s/service/users/passcode", loginReq.IdentityProviderURL)) // TODO use URL
 
 	if err != nil {
 		return nil, err
 	}
+	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("IDP responded with unexpected response code: %d", res.StatusCode)
@@ -304,7 +353,7 @@ func (v2 *v2Client) PasscodeLogin(ctx context.Context, loginReq *PasscodeLoginRe
 		Passcode string `json:"passcode"`
 	}
 
-	if err := json.NewDecoder(res.Body).Decode(&passcodeResponse); err != nil {
+	if err := json.NewDecoder(io.LimitReader(res.Body, maxIdpResponseBytes)).Decode(&passcodeResponse); err != nil {
 		return nil, err
 	}
 

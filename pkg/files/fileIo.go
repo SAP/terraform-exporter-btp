@@ -8,38 +8,50 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 )
 
 const maxJsonFileSize = 5242880 // 5 MB
 
-func CreateFileWithContent(fileName string, content string) error {
-
-	// Avoid following a pre-existing symlink at the target path.
-	if info, lerr := os.Lstat(fileName); lerr == nil && info.Mode()&os.ModeSymlink != 0 {
-		_ = os.Remove(fileName)
+// CreateFileWithContent writes content to fileName (relative or absolute, as the
+// user typed it). The file is opened through an os.Root on its parent directory,
+// so a symlink at the final component cannot redirect the write elsewhere, and
+// anything that is not a regular file is refused before it is truncated.
+func CreateFileWithContent(fileName string, content string) (err error) {
+	abs, err := filepath.Abs(fileName)
+	if err != nil {
+		return err
 	}
+
+	root, err := os.OpenRoot(filepath.Dir(abs))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
 
 	// Create the file with owner-only permissions as it may hold credentials
-	// or exported resource data.
-	file, err := os.OpenFile(fileName, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
+	// or exported resource data. Truncate only after the type check below.
+	// O_NONBLOCK keeps a FIFO at the target from hanging the open until a
+	// reader shows up (the type check then rejects it).
+	file, err := root.OpenFile(filepath.Base(abs), os.O_CREATE|os.O_WRONLY|syscall.O_NONBLOCK, 0600)
 	if err != nil {
-		fmt.Println("error:", err)
+		return err
+	}
+	defer func() { err = errors.Join(err, file.Close()) }()
+
+	info, err := file.Stat()
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("%q is not a regular file", fileName)
+	}
+	if err = file.Truncate(0); err != nil {
 		return err
 	}
 
-	defer func() {
-		if tempErr := file.Close(); tempErr != nil {
-			err = tempErr
-		}
-	}()
-
-	// Write content to the file
 	_, err = file.WriteString(content)
-	if err != nil {
-		fmt.Println("error:", err)
-		return err
-	}
-	return nil
+	return err
 }
 
 func WriteImportConfiguration(configDir *os.Root, resourceType string, importBlock string) error {

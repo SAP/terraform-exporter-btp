@@ -1,9 +1,12 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"time"
 
+	"github.com/SAP/terraform-exporter-btp/internal/btpcli"
 	output "github.com/SAP/terraform-exporter-btp/pkg/output"
 
 	"github.com/spf13/cobra"
@@ -43,6 +46,14 @@ func init() {
 // This is called by main.main(). It only needs to happen once to the rootCmd.
 func Execute() {
 	err := rootCmd.Execute()
+
+	// Best effort: end the BTP CLI server session we opened so its id can't be reused.
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if logoutErr := btpcli.LogoutLoggedInClient(ctx); logoutErr != nil {
+		fmt.Fprintf(os.Stderr, "warning: could not end the BTP CLI server session: %v\n", logoutErr)
+	}
+
 	if err != nil {
 		os.Exit(1)
 	}
