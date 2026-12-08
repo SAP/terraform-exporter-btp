@@ -227,10 +227,13 @@ func RemoveImportBlock(body *hclwrite.Body, resourceAddress string, resultStore 
 		importTargetAttr := block.Body().GetAttribute("to")
 
 		if importTargetAttr == nil {
-			return
+			continue
 		}
 
 		tokens := importTargetAttr.Expr().BuildTokens(nil)
+		if len(tokens) < 3 {
+			continue
+		}
 		address := string(tokens[0].Bytes) + string(tokens[1].Bytes) + string(tokens[2].Bytes)
 
 		if address == resourceAddress {

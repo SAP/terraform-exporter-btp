@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/SAP/terraform-exporter-btp/internal/btpcli"
 	"github.com/SAP/terraform-exporter-btp/pkg/toggles"
@@ -188,22 +187,6 @@ func IsDefaultEntitlement(serviceName string, planName string) bool {
 		ServiceName string
 		PlanName    string
 	}{ServiceName: serviceName, PlanName: planName})
-}
-
-func FilterDefaultEntitlementsFromJsonData(data map[string]any) map[string]any {
-	if toggles.IsEntitlementFilterDeactivated() {
-		return data
-	}
-
-	for key := range data {
-		entitlement := strings.Split(key, ":")
-		serviceName := entitlement[0]
-		planName := entitlement[1]
-		if IsDefaultEntitlement(serviceName, planName) {
-			delete(data, key)
-		}
-	}
-	return data
 }
 
 func FilterOriginSapCpServiceInstance(data map[string]any, dataSourceListKey string, resourceKey string) map[string]any {
