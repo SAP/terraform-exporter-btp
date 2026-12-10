@@ -248,7 +248,7 @@ jobs:
       - name: "Setup Node.js"
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version-file: .github/scripts/.node-version
 
       - name: Export by JSON for Directory
         id: export-by-json-directory
@@ -334,7 +334,7 @@ jobs:
       - name: "Setup Node.js"
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version-file: .github/scripts/.node-version
 
       - name: Export by JSON for Subaccount
         id: export-by-json-subaccount
@@ -421,7 +421,7 @@ jobs:
       - name: "Setup Node.js"
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version-file: .github/scripts/.node-version
 
       - name: Export by JSON for Cloud Foundry Organization
         id: export-by-json-cforg
@@ -508,7 +508,7 @@ jobs:
       - name: "Setup Node.js"
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version-file: .github/scripts/.node-version
 
       - name: Export by Resource for Directory
         id: export-by-resource-directory
@@ -594,7 +594,7 @@ jobs:
       - name: "Setup Node.js"
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version-file: .github/scripts/.node-version
 
       - name: Export by Resource for Subaccount
         id: export-by-resource-subaccount
@@ -681,7 +681,7 @@ jobs:
       - name: "Setup Node.js"
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version-file: .github/scripts/.node-version
 
       - name: Export by Resource for Cloud Foundry Organization
         id: export-by-resource-cforg
