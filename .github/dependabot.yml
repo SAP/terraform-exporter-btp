@@ -1,13 +1,21 @@
+# All ecosystems use a 7 day cooldown: Dependabot waits 7 days after a new
+# version is released before proposing it. This reduces the risk of picking up
+# compromised or broken releases (supply chain attacks are usually detected and
+# yanked within days). Security updates are not affected by the cooldown.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "daily"
+    cooldown:
+      default-days: 7
   - package-ecosystem: "gomod"
     directory: "/"
     schedule:
       interval: "daily"
+    cooldown:
+      default-days: 7
     groups:
       terraform:
         patterns:
@@ -49,3 +57,11 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: "npm"
+    directory: "/.github/scripts"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
