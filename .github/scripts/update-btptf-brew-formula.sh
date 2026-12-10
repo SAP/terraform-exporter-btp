@@ -1,47 +1,38 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
-tag=${1}
-darwin_sha_amd64=${2}
-darwin_sha_arm64=${3}
-linux_sha_amd64=${4}
-linux_sha_arm64=${5}
+tag=${1:-}
+darwin_sha_amd64=${2:-}
+darwin_sha_arm64=${3:-}
+linux_sha_amd64=${4:-}
+linux_sha_arm64=${5:-}
 
-if [ -z "${tag}" ]; then
-  echo "release tag is not provided"
+# The values end up in Ruby code of the formula, so only accept the expected formats.
+if [[ ! "${tag}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+  echo "release tag is missing or has an invalid format"
   exit 1
 fi
 
-if [ -z "${darwin_sha_amd64}" ]; then
-  echo "darwin amd64 binary sha256sum is not provided"
-  exit 1
-fi
+check_sha() {
+  if [[ ! "$2" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "$1 binary sha256sum is missing or not a 64 character hex string"
+    exit 1
+  fi
+}
 
-if [ -z "${darwin_sha_arm64}" ]; then
-  echo "darwin arm64 binary sha256sum is not provided"
-  exit 1
-fi
+check_sha "darwin amd64" "${darwin_sha_amd64}"
+check_sha "darwin arm64" "${darwin_sha_arm64}"
+check_sha "linux amd64" "${linux_sha_amd64}"
+check_sha "linux arm64" "${linux_sha_arm64}"
 
-if [ -z "${linux_sha_amd64}" ]; then
-  echo "linux amd64 binary sha256sum is not provided"
-  exit 1
-fi
-
-if [ -z "${linux_sha_arm64}" ]; then
-  echo "linux arm64 binary sha256sum is not provided"
-  exit 1
-fi
-
-echo $tag
-echo $darwin_sha_amd64
-echo $darwin_sha_arm64
-echo $linux_sha_amd64
-echo $linux_sha_arm64
+echo "${tag}"
+echo "${darwin_sha_amd64}"
+echo "${darwin_sha_arm64}"
+echo "${linux_sha_amd64}"
+echo "${linux_sha_arm64}"
 
 # Remove the 'v' prefix from the tag if it exists
 version=${tag#v}
-
-# Get the current organization from the environment variable
-org=${GITHUB_REPOSITORY_OWNER}
 
 cat > btptf.rb << EOF
 # typed: true
@@ -58,7 +49,7 @@ class Btptf < Formula
       url "https://github.com/SAP/terraform-exporter-btp/releases/download/$tag/btptf_${version}_darwin_arm64"
       sha256 "$darwin_sha_arm64"
     else
-      url url "https://github.com/SAP/terraform-exporter-btp/releases/download/$tag/btptf_${version}_darwin_amd64"
+      url "https://github.com/SAP/terraform-exporter-btp/releases/download/$tag/btptf_${version}_darwin_amd64"
       sha256 "$darwin_sha_amd64"
     end
   elsif OS.linux?

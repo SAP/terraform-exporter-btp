@@ -1,3 +1,5 @@
-# Workflow and Dependabot changes require the administrators team
-/.github/workflows/ @SAP/sap-terraform-administrators
-/.github/dependabot.yml @SAP/sap-terraform-administrators
+# Workflow and Dependabot changes require review by the developers team.
+# Code owner teams must be visible and have explicit write access to this repository,
+# otherwise GitHub ignores the rule (see https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
+/.github/workflows/ @SAP/sap-terraform-developers
+/.github/dependabot.yml @SAP/sap-terraform-developers

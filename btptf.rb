@@ -12,7 +12,7 @@ class Btptf < Formula
       url "https://github.com/SAP/terraform-exporter-btp/releases/download/v2.0.1/btptf_2.0.1_darwin_arm64"
       sha256 "a211f3a6c258db6fe1a3a5ffe6f914503d5a57a48bf6a17e671c8f2a387ea1be"
     else
-      url url "https://github.com/SAP/terraform-exporter-btp/releases/download/v2.0.1/btptf_2.0.1_darwin_amd64"
+      url "https://github.com/SAP/terraform-exporter-btp/releases/download/v2.0.1/btptf_2.0.1_darwin_amd64"
       sha256 "81908538de41b1512b7e3bca00d54782fcd726ecc69274717e77455544912007"
     end
   elsif OS.linux?
