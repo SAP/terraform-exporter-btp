@@ -19,6 +19,7 @@ jobs:
     name: Integration Test JSON Inventory for a Directory
     runs-on: ubuntu-latest
     environment: release
+    continue-on-error: true # a failure does not fail the workflow by itself, approve-failures gates it
     timeout-minutes: 10
     outputs:
       output_dir_json_inventory: ${{ steps.json-inventory-directory.outputs.result }}
@@ -82,6 +83,7 @@ jobs:
     needs: test-json-inventory-directory
     runs-on: ubuntu-latest
     environment: release
+    continue-on-error: true # a failure does not fail the workflow by itself, approve-failures gates it
     timeout-minutes: 10
     outputs:
       output_subacount_json_inventory: ${{ steps.json-inventory-subaccount.outputs.result }}
@@ -146,6 +148,7 @@ jobs:
     needs: test-json-inventory-subaccount
     runs-on: ubuntu-latest
     environment: release
+    continue-on-error: true # a failure does not fail the workflow by itself, approve-failures gates it
     timeout-minutes: 10
     outputs:
       output_cforg_json_inventory: ${{ steps.json-inventory-cforg.outputs.result }}
@@ -210,6 +213,7 @@ jobs:
     needs: test-json-inventory-cforg
     runs-on: ubuntu-latest
     environment: release
+    continue-on-error: true # a failure does not fail the workflow by itself, approve-failures gates it
     timeout-minutes: 10
     outputs:
       output_dir_export_by_json: ${{ steps.export-by-json-directory.outputs.result }}
@@ -296,6 +300,7 @@ jobs:
     needs: test-export-by-json-directory
     runs-on: ubuntu-latest
     environment: release
+    continue-on-error: true # a failure does not fail the workflow by itself, approve-failures gates it
     timeout-minutes: 10
     outputs:
       output_subacount_export_by_json: ${{ steps.export-by-json-subaccount.outputs.result }}
@@ -383,6 +388,7 @@ jobs:
     needs: test-export-by-json-subaccount
     runs-on: ubuntu-latest
     environment: release
+    continue-on-error: true # a failure does not fail the workflow by itself, approve-failures gates it
     timeout-minutes: 10
     outputs:
       output_cforg_export_by_json: ${{ steps.export-by-json-cforg.outputs.result }}
@@ -470,6 +476,7 @@ jobs:
     needs: test-export-by-json-cforg
     runs-on: ubuntu-latest
     environment: release
+    continue-on-error: true # a failure does not fail the workflow by itself, approve-failures gates it
     timeout-minutes: 10
     outputs:
       output_dir_export_by_res: ${{ steps.export-by-resource-directory.outputs.result }}
@@ -556,6 +563,7 @@ jobs:
     needs: test-export-by-resource-directory
     runs-on: ubuntu-latest
     environment: release
+    continue-on-error: true # a failure does not fail the workflow by itself, approve-failures gates it
     timeout-minutes: 10
     outputs:
       output_subacount_export_by_res: ${{ steps.export-by-resource-subaccount.outputs.result }}
@@ -643,6 +651,7 @@ jobs:
     needs: test-export-by-resource-subaccount
     runs-on: ubuntu-latest
     environment: release
+    continue-on-error: true # a failure does not fail the workflow by itself, approve-failures gates it
     timeout-minutes: 10
     outputs:
       output_cforg_export_by_res: ${{ steps.export-by-resource-cforg.outputs.result }}
@@ -734,7 +743,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      issues: write # manual-approval creates an issue
+    outputs:
+      failed: ${{ steps.aggregate.outputs.failed }}
     steps:
       - name: Harden Runner
         uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
@@ -775,22 +785,24 @@ jobs:
             fi
           done
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
-      - name: Require manual approval if any job failed
-        if: steps.aggregate.outputs.failed == '1'
-        uses: trstringer/manual-approval@fa642940caf8412403569b28b2db4a1df08a83a3 # v1.13.1
-        timeout-minutes: 30
+
+  # Approval gate when any integration test job failed. The test jobs use continue-on-error, so the
+  # workflow (and a release depending on it) only fails if a reviewer rejects here.
+  # The environment must have required reviewers configured (Settings -> Environments); without
+  # reviewers the job would run without approval.
+  approve-failures:
+    name: Approve Integration Test Failures
+    needs: aggregate-results
+    if: ${{ needs.aggregate-results.outputs.failed == '1' }}
+    runs-on: ubuntu-latest
+    environment: integration-test-approval
+    permissions: {}
+    steps:
+      - name: Harden Runner
+        uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         with:
-          secret: ${{ secrets.GITHUB_TOKEN }}
-          # Using explicit approvers due to missing GitHub App permissions for the action
-          approvers: lechnerc77,vipinvkmenon
-          minimum-approvals: 1
-          issue-title: "Manual approval required for integration test failures"
-          issue-body: "One or more integration test jobs failed. Please review and approve or deny."
-      - name: Fail if not approved
-        if: steps.aggregate.outputs.failed == '1' && (cancelled() || failure())
-        run: |
-          echo "Workflow failed due to test failures and no approval."
-          exit 1
-      - name: Success if all jobs passed or approved
-        if: steps.aggregate.outputs.failed == '0' || success()
-        run: echo "All integration tests passed or were manually approved."
+          egress-policy: audit
+          enable-sudo: false
+
+      - name: Integration test failures were reviewed and approved
+        run: echo "One or more integration test jobs failed and a reviewer approved continuing."
