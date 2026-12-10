@@ -1,5 +1,5 @@
 const fs = require('node:fs');
-const _ = require('lodash');
+const { isDeepStrictEqual } = require('node:util');
 
 function readJsonFile(filePath) {
     const data = fs.readFileSync(filePath, 'utf8');
@@ -58,7 +58,7 @@ function resourceInstances(state) {
 
 function compareResources(reference, actual) {
     return reference.mode === actual.mode && reference.type === actual.type &&
-        _.isEqual(reference.identity, actual.identity);
+        isDeepStrictEqual(reference.identity, actual.identity);
 }
 
 function compareStates(reference, actual, log = console.log) {
