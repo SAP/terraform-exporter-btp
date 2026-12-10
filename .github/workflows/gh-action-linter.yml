@@ -1,0 +1,41 @@
+name: Analyze GitHub Actions workflows
+
+on:
+  push:
+    branches: [ "main" ]
+    paths: [ ".github/**" ]
+  pull_request:
+    branches: [ "main" ]
+    paths: [ ".github/**" ]
+  schedule:
+    - cron: '17 4 * * 1'   # weekly: catches newly known vulnerable or impostor action SHAs
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  gh-action-linter:
+    name: Analyze GitHub Actions workflows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write   # upload SARIF to the Security tab
+    steps:
+      - name: Harden Runner
+        uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        with:
+          egress-policy: audit
+          enable-sudo: false
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          # PRs from forks and Dependabot get a read-only token, so the SARIF upload
+          # would fail. Use annotations there (also fails the check on findings).
+          advanced-security: ${{ github.event_name != 'pull_request' }}
+          annotations: ${{ github.event_name == 'pull_request' }}
