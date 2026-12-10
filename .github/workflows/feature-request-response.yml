@@ -14,6 +14,12 @@ jobs:
     if: ${{ contains(github.event.issue.labels.*.name, 'enhancement') }}
     runs-on: ubuntu-latest
     steps:
+      - name: Harden Runner
+        uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        with:
+          egress-policy: audit
+          enable-sudo: false
+
       - name: "Add community note to new Issues"
         uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
         with:

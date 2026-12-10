@@ -15,12 +15,17 @@ jobs:
   check-spelling:
     runs-on: ubuntu-latest
     steps:
+      - name: Harden Runner
+        uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        with:
+          egress-policy: audit
+          enable-sudo: false
+
       - name: Checkout
         id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check Spelling
         id: spellcheck
-        uses: rojopolis/spellcheck-github-actions@78be9dbb78217f6319c989414ffa21aae05abf37 # 1
+        uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
         with:
-          config_path: .spellcheck.yml
-          task_name: Markdown
+          files: README.md CONTRIBUTING.md docs guidelines/DEVELOPER-GUIDE.md

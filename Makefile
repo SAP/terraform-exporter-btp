@@ -37,7 +37,9 @@ test:
 
 docs:
 	go run main.go gendoc
+
 spellchecker:
-	#prerequisite: Install pyspelling and aspell
-	pyspelling -c .spellcheck.yml
+	#prerequisite: Install typos (https://github.com/crate-ci/typos)
+	typos README.md CONTRIBUTING.md docs guidelines/DEVELOPER-GUIDE.md
+
 .PHONY: build fix install lint fmt test docs
