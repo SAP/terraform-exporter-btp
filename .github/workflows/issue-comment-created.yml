@@ -1,6 +1,7 @@
 name: Issue Comment Created Triage
 
 on:
+  # zizmor: ignore[dangerous-triggers] safe here: no checkout, no comment content is used, the job only removes a label
   issue_comment:
     types: [created]
 
@@ -17,7 +18,10 @@ jobs:
           egress-policy: audit
           enable-sudo: false
 
-      - uses: actions-ecosystem/action-remove-labels@2ce5d41b4b6aa8503e285553f75ed56e0a40bae0
-        with:
-          labels: |
-            needs author feedback
+      - name: Remove label "needs author feedback"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        # a 404 means the label is not set, which is fine
+        run: gh api --method DELETE "repos/${REPOSITORY}/issues/${ISSUE_NUMBER}/labels/needs%20author%20feedback" --silent || true

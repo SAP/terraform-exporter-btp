@@ -34,6 +34,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Determine tag to use
         id: determine-tag
@@ -72,6 +73,7 @@ jobs:
       - name: Checkout code at specified tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ steps.determine-tag.outputs.TAG }}
           fetch-depth: 0
 
@@ -97,11 +99,12 @@ jobs:
         run: |
           version="${TAG#v}"
           echo "LATEST_TAG=$version" >> "$GITHUB_OUTPUT"
-      - uses: robinraju/release-downloader@28fc21f50d76778e7023361aa1f863e717d3d56f # v1.13
-        id: release-downloader
-        with:
-          tag: "${{ steps.determine-tag.outputs.TAG }}"
-          fileName: "btptf_${{ steps.release-version.outputs.LATEST_TAG }}_windows_amd64.exe.sha256"
+      - name: Download release checksum
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.determine-tag.outputs.TAG }}
+          VERSION: ${{ steps.release-version.outputs.LATEST_TAG }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "btptf_${VERSION}_windows_amd64.exe.sha256"
       - name: Modify choco properties
         env:
           LATEST_TAG: ${{ steps.release-version.outputs.LATEST_TAG }}

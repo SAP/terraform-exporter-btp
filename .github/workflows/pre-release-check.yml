@@ -7,16 +7,15 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  issues: write
+  contents: read
 
 jobs:
   call-workflow-test:
-    uses: ./.github/workflows/test.yml
-    secrets: inherit
+    uses: $/.github/workflows/test.yml
+    permissions:
+      contents: read
   call-workflow-regression-test:
-    uses: ./.github/workflows/integration-test.yml
-    secrets: inherit
+    uses: $/.github/workflows/integration-test.yml
     permissions:
       contents: read
       issues: write

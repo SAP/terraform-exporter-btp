@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 env:
   TF_VERSION: 1.17.2
@@ -32,6 +31,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -93,6 +94,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -155,6 +158,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -217,6 +222,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -307,6 +314,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -398,6 +407,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -489,6 +500,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -579,6 +592,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -670,6 +685,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -751,6 +768,9 @@ jobs:
       - test-export-by-resource-subaccount
       - test-export-by-resource-cforg
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write # manual-approval creates an issue
     steps:
       - name: Harden Runner
         uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
@@ -760,18 +780,28 @@ jobs:
 
       - name: Aggregate job results
         id: aggregate
+        env:
+          TEST_JSON_INVENTORY_DIRECTORY: ${{ needs.test-json-inventory-directory.outputs.output_dir_json_inventory }}
+          TEST_JSON_INVENTORY_SUBACCOUNT: ${{ needs.test-json-inventory-subaccount.outputs.output_subacount_json_inventory }}
+          TEST_JSON_INVENTORY_CFORG: ${{ needs.test-json-inventory-cforg.outputs.output_cforg_json_inventory }}
+          TEST_EXPORT_BY_JSON_DIRECTORY: ${{ needs.test-export-by-json-directory.outputs.output_dir_export_by_json }}
+          TEST_EXPORT_BY_JSON_SUBACCOUNT: ${{ needs.test-export-by-json-subaccount.outputs.output_subacount_export_by_json }}
+          TEST_EXPORT_BY_JSON_CFORG: ${{ needs.test-export-by-json-cforg.outputs.output_cforg_export_by_json }}
+          TEST_EXPORT_BY_RESOURCE_DIRECTORY: ${{ needs.test-export-by-resource-directory.outputs.output_dir_export_by_res }}
+          TEST_EXPORT_BY_RESOURCE_SUBACCOUNT: ${{ needs.test-export-by-resource-subaccount.outputs.output_subacount_export_by_res }}
+          TEST_EXPORT_BY_RESOURCE_CFORG: ${{ needs.test-export-by-resource-cforg.outputs.output_cforg_export_by_res }}
         run: |
           set -e
           results=(
-            "${{ needs.test-json-inventory-directory.outputs.output_dir_json_inventory }}"
-            "${{ needs.test-json-inventory-subaccount.outputs.output_subacount_json_inventory }}"
-            "${{ needs.test-json-inventory-cforg.outputs.output_cforg_json_inventory }}"
-            "${{ needs.test-export-by-json-directory.outputs.output_dir_export_by_json }}"
-            "${{ needs.test-export-by-json-subaccount.outputs.output_subacount_export_by_json }}"
-            "${{ needs.test-export-by-json-cforg.outputs.output_cforg_export_by_json }}"
-            "${{ needs.test-export-by-resource-directory.outputs.output_dir_export_by_res }}"
-            "${{ needs.test-export-by-resource-subaccount.outputs.output_subacount_export_by_res }}"
-            "${{ needs.test-export-by-resource-cforg.outputs.output_cforg_export_by_res }}"
+            "${TEST_JSON_INVENTORY_DIRECTORY}"
+            "${TEST_JSON_INVENTORY_SUBACCOUNT}"
+            "${TEST_JSON_INVENTORY_CFORG}"
+            "${TEST_EXPORT_BY_JSON_DIRECTORY}"
+            "${TEST_EXPORT_BY_JSON_SUBACCOUNT}"
+            "${TEST_EXPORT_BY_JSON_CFORG}"
+            "${TEST_EXPORT_BY_RESOURCE_DIRECTORY}"
+            "${TEST_EXPORT_BY_RESOURCE_SUBACCOUNT}"
+            "${TEST_EXPORT_BY_RESOURCE_CFORG}"
           )
           failed=0
           for result in "${results[@]}"; do

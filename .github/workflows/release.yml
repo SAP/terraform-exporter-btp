@@ -10,16 +10,15 @@ on:
 # Releases need permissions to read and write the repository contents.
 # GitHub considers creating releases and uploading assets as writing contents.
 permissions:
-  contents: write
-  issues: write
+  contents: read
 
 jobs:
   call-workflow-test:
-    uses: ./.github/workflows/test.yml
-    secrets: inherit
+    uses: $/.github/workflows/test.yml
+    permissions:
+      contents: read
   call-workflow-integration-test:
-    uses: ./.github/workflows/integration-test.yml
-    secrets: inherit
+    uses: $/.github/workflows/integration-test.yml
     permissions:
       contents: read
       issues: write
@@ -41,6 +40,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # Allow goreleaser to access older tag information.
           fetch-depth: 0
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -64,8 +64,7 @@ jobs:
             dist/*.deb
             dist/*.rpm
   generate-gh-pages:
-    uses: ./.github/workflows/create-gh-page.yml
-    secrets: inherit
+    uses: $/.github/workflows/create-gh-page.yml
     permissions:
       contents: write
     needs:
