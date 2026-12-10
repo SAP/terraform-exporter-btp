@@ -20,4 +20,3 @@ jobs:
     secrets: inherit # zizmor: ignore[secrets-inherit] without it the BTP_*, CF_* and SONAR_TOKEN secrets arrive empty in the called jobs
     permissions:
       contents: read
-      issues: write
