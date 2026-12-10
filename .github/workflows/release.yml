@@ -15,10 +15,12 @@ permissions:
 jobs:
   call-workflow-test:
     uses: $/.github/workflows/test.yml
+    secrets: inherit # zizmor: ignore[secrets-inherit] without it the BTP_*, CF_* and SONAR_TOKEN secrets arrive empty in the called jobs
     permissions:
       contents: read
   call-workflow-integration-test:
     uses: $/.github/workflows/integration-test.yml
+    secrets: inherit # zizmor: ignore[secrets-inherit] without it the BTP_*, CF_* and SONAR_TOKEN secrets arrive empty in the called jobs
     permissions:
       contents: read
       issues: write
