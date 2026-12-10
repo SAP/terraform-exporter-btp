@@ -18,6 +18,12 @@ jobs:
     environment:
       name: project
     steps:
+      - name: Harden Runner
+        uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        with:
+          egress-policy: audit
+          enable-sudo: false
+
       - name: Add PR to default project
         uses: actions/add-to-project@f2c1f1fa649a891be84948ea89b5dfba1526ef05 # v2.0.1
         with:
@@ -28,13 +34,16 @@ jobs:
         if: ${{ github.actor != 'dependabot[bot]' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.number }}
+          ACTOR: ${{ github.actor }}
         run: |
           gh api \
           --method POST \
           -H "Accept: application/vnd.github+json" \
           -H "X-GitHub-Api-Version: 2022-11-28" \
-          /repos/${{github.repository}}/issues/${{github.event.number}}/assignees \
-           -f "assignees[]=${{github.actor}}"
+          "/repos/${REPOSITORY}/issues/${PR_NUMBER}/assignees" \
+           -f "assignees[]=${ACTOR}"
 
       - name: Add next milestone
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0

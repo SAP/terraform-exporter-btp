@@ -10,15 +10,22 @@ jobs:
   update-btptf-formula:
     runs-on: ubuntu-latest
     steps:
+      - name: Harden Runner
+        uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        with:
+          egress-policy: audit
+          enable-sudo: false
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0 # fetch full history
           filter: tree:0
-      - uses: robinraju/release-downloader@28fc21f50d76778e7023361aa1f863e717d3d56f # v1.13
-        with:
-          latest: true
-          fileName: "*"
-          out-file-path: ${{ runner.temp }}/downloaded-assets
+      - name: Download latest release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOWNLOAD_DIR: ${{ runner.temp }}/downloaded-assets
+        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern "*" --dir "$DOWNLOAD_DIR"
       - id: latest-release
         name: latest-release
         run: |
@@ -26,9 +33,11 @@ jobs:
           echo "LATEST_TAG=$LATEST_TAG" >> "$GITHUB_OUTPUT"
       - name: Extract SHA from release
         id: extract-sha
+        env:
+          LATEST_TAG: ${{ steps.latest-release.outputs.LATEST_TAG }}
         run: |
           echo "BTP Terraform binary hash:"
-          tag=$(echo ${{ steps.latest-release.outputs.LATEST_TAG }} | cut -c 2-)
+          tag=$(echo "$LATEST_TAG" | cut -c 2-)
           darwin_amd64_sha="btptf_${tag}_darwin_amd64.sha256"
           echo $darwin_amd64_sha $(cat ${{ runner.temp }}/downloaded-assets/$darwin_amd64_sha)
           echo "DARWIN_AMD64_SHA=$(cat ${{ runner.temp }}/downloaded-assets/$darwin_amd64_sha)" >> "$GITHUB_OUTPUT"
@@ -45,7 +54,13 @@ jobs:
           echo $linux_arm_sha $(cat ${{ runner.temp }}/downloaded-assets/$linux_arm_sha)
           echo "LINUX_ARM_SHA=$(cat ${{ runner.temp }}/downloaded-assets/$linux_arm_sha)" >> "$GITHUB_OUTPUT"
       - name: Run update script
-        run: ./.github/scripts/update-btptf-brew-formula.sh ${{ steps.latest-release.outputs.LATEST_TAG }} ${{ steps.extract-sha.outputs.DARWIN_AMD64_SHA }} ${{ steps.extract-sha.outputs.DARWIN_ARM_SHA }} ${{ steps.extract-sha.outputs.LINUX_AMD64_SHA }} ${{ steps.extract-sha.outputs.LINUX_ARM_SHA }}
+        env:
+          LATEST_TAG: ${{ steps.latest-release.outputs.LATEST_TAG }}
+          DARWIN_AMD64_SHA: ${{ steps.extract-sha.outputs.DARWIN_AMD64_SHA }}
+          DARWIN_ARM_SHA: ${{ steps.extract-sha.outputs.DARWIN_ARM_SHA }}
+          LINUX_AMD64_SHA: ${{ steps.extract-sha.outputs.LINUX_AMD64_SHA }}
+          LINUX_ARM_SHA: ${{ steps.extract-sha.outputs.LINUX_ARM_SHA }}
+        run: ./.github/scripts/update-btptf-brew-formula.sh "$LATEST_TAG" "$DARWIN_AMD64_SHA" "$DARWIN_ARM_SHA" "$LINUX_AMD64_SHA" "$LINUX_ARM_SHA"
       - name: btptf.rb Contents
         run: cat btptf.rb
       - name: Create Pull Request

@@ -38,8 +38,16 @@ jobs:
         language: [ 'go' ]
 
     steps:
+    - name: Harden Runner
+      uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+      with:
+        egress-policy: audit
+        enable-sudo: false
+
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
 
     # Manually install the right version of Go
     # See https://github.com/github/codeql-action/issues/1842 and https://github.com/github/codeql/issues/13992
