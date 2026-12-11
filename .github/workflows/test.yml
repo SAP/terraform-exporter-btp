@@ -147,6 +147,7 @@ jobs:
           egress-policy: block
           enable-sudo: false
           allowed-domains: |
+            *.blob.core.windows.net
             github.com
             proxy.golang.org
 
