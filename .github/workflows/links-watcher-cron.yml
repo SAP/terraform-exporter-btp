@@ -5,13 +5,14 @@ on:
     - cron: "30 0 * * 1"
   workflow_dispatch:
 
-permissions:
-  contents: read
-  issues: write
+permissions: {}
 
 jobs:
+  # lychee needs to reach arbitrary hosts, so this job stays on audit by design
   link-checker:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Harden Runner
         uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
@@ -32,10 +33,35 @@ jobs:
           fail: true
         env:
           GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lychee-report
+          path: ./lychee/out.md
+
+  report:
+    needs: link-checker
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      # ponytail: audit until the allowlist is taken from a workflow_dispatch run, then switch to block
+      - name: Harden Runner
+        uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        with:
+          egress-policy: audit
+          enable-sudo: false
+
+      - name: Download report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lychee-report
+          path: ./lychee
       - name: Find existing issue
         id: find_issue
         uses: micalevisk/last-issue-action@010dfff63530f63c7a9fd54211bde51cc38cff73 # v2.4.0
-        if: failure()
         with:
           state: open
           labels: |
@@ -43,7 +69,6 @@ jobs:
             automated issue
       - name: Create or update issue for broken links
         uses: peter-evans/create-issue-from-file@fca9117c27cdc29c6c4db3b86c48e4115a786710 # v6.0.0
-        if: failure()
         with:
           title: Link Checker Report
           # If issue number is empty a new issue gets created

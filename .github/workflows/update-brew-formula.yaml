@@ -71,3 +71,4 @@ jobs:
           delete-branch: true
           title: "chore: Update brew formula to ${{ steps.latest-release.outputs.LATEST_TAG }}"
           body: This PR updates btptf.rb to ${{ steps.latest-release.outputs.LATEST_TAG }}
+          sign-commits: true

@@ -30,8 +30,10 @@ jobs:
       - name: Harden Runner
         uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         with:
-          egress-policy: audit
+          egress-policy: block
           enable-sudo: false
+          allowed-domains: |
+            github.com
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,8 +53,13 @@ jobs:
       - name: Harden Runner
         uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         with:
-          egress-policy: audit
+          egress-policy: block
           enable-sudo: false
+          allowed-domains: |
+            github.com
+            proxy.golang.org
+            raw.githubusercontent.com
+            release-assets.githubusercontent.com
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,8 +87,11 @@ jobs:
       - name: Harden Runner
         uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         with:
-          egress-policy: audit
+          egress-policy: block
           enable-sudo: false
+          allowed-domains: |
+            github.com
+            proxy.golang.org
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -105,8 +115,11 @@ jobs:
       - name: Harden Runner
         uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         with:
-          egress-policy: audit
+          egress-policy: block
           enable-sudo: false
+          allowed-domains: |
+            github.com
+            proxy.golang.org
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -131,8 +144,11 @@ jobs:
       - name: Harden Runner
         uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         with:
-          egress-policy: audit
+          egress-policy: block
           enable-sudo: false
+          allowed-domains: |
+            github.com
+            proxy.golang.org
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -163,8 +179,17 @@ jobs:
       - name: Harden Runner
         uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         with:
-          egress-policy: audit
+          egress-policy: block
           enable-sudo: false
+          allowed-domains: |
+            analysis-sensorcache-eu-central-1-prod.s3.eu-central-1.amazonaws.com
+            api.sonarcloud.io
+            binaries.sonarsource.com
+            builds.dotnet.microsoft.com
+            github.com
+            scanner.sonarcloud.io
+            sonarcloud.io
+            southcentralus-0.in.applicationinsights.azure.com
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
