@@ -8,7 +8,7 @@ require (
 	github.com/fatih/color v1.19.0
 	github.com/google/uuid v1.6.0
 	github.com/hashicorp/go-uuid v1.0.4
-	github.com/hashicorp/hcl/v2 v2.25.0
+	github.com/hashicorp/hcl/v2 v2.26.0
 	github.com/jedib0t/go-pretty/v6 v6.9.5
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
