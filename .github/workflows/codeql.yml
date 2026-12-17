@@ -47,6 +47,8 @@ jobs:
           api.github.com
           github.com
           proxy.golang.org
+          release-assets.githubusercontent.com
+          release-assets.githubusercontent.com.*.internal.cloudapp.net
           uploads.github.com
 
     - name: Checkout repository
